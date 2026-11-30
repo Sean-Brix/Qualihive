@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 
 import { readPumpTimers } from '@/features/settings/application/pumpTimerStore';
-import { readActiveStandard } from '@/features/settings/application/standardStore';
 
 import { BleSensorTransport } from '../data/transport/bleSensorTransport';
 import {
@@ -13,7 +12,6 @@ import {
   type TransportStatus,
   type Unsubscribe,
 } from '../data/transport/sensorTransport';
-import { SimulatedSensorTransport } from '../data/transport/simulatedSensorTransport';
 import type { Batch } from '../domain/batch';
 import {
   ALL_PUMPS_OFF,
@@ -27,22 +25,9 @@ import {
 } from '../domain/pumpCycle';
 import type { SensorReading } from '../domain/sensorReading';
 import { PumpSequencer } from './pumpSequencer';
-import { alertRepository, batchRepository, batchSession, readingRepository, sampleDataSeeder } from './services';
-
-/** Which device feed the app is reading from. */
-export type TransportKind =
-  /** A real device over Bluetooth Low Energy. */
-  | 'ble'
-  /** A synthetic feed, for demos and for emulators with no BLE radio. */
-  | 'simulator';
-
-export const TRANSPORT_KINDS: readonly TransportKind[] = ['ble', 'simulator'];
-
-export const transportKindLabel = (kind: TransportKind) =>
-  kind === 'ble' ? 'Bluetooth device' : 'Simulator';
+import { alertRepository, batchRepository, batchSession, readingRepository } from './services';
 
 interface MonitoringState {
-  transportKind: TransportKind;
   transport: SensorTransport | null;
   status: TransportStatus;
   discovered: readonly DiscoveredDevice[];
@@ -56,12 +41,10 @@ interface MonitoringState {
   switches: PumpSwitches;
   /** Status of the last action the UI triggered. */
   busy: boolean;
-  switchingTransport: boolean;
   error: string | null;
 
-  /** Builds the transport for the current mode. Idempotent. */
+  /** Builds the Bluetooth transport once. Idempotent. */
   ensureTransport(): SensorTransport;
-  selectTransport(kind: TransportKind): Promise<void>;
   toggleRecording(): void;
   clearError(): void;
 
@@ -89,13 +72,6 @@ interface MonitoringState {
   finishBatch(notes?: string): Promise<void>;
   deleteBatch(batch: Batch): Promise<void>;
   clearHistory(): Promise<void>;
-  /**
-   * Writes a season of generated batches so the charts have something to
-   * show. Graded against the standard in force right now, like a real run.
-   */
-  loadSampleData(batchCount?: number): Promise<void>;
-  /** Takes the generated batches back out, leaving real runs alone. */
-  removeSampleData(): Promise<void>;
   acknowledgeAlert(id: number): Promise<void>;
   acknowledgeAllAlerts(): Promise<void>;
   deleteAlert(id: number): Promise<void>;
@@ -123,21 +99,11 @@ function inSession<T>(work: () => Promise<T>): Promise<T> {
   return run;
 }
 
-function buildTransport(kind: TransportKind): SensorTransport {
-  switch (kind) {
-    case 'ble':
-      return new BleSensorTransport();
-    case 'simulator':
-      return new SimulatedSensorTransport();
-  }
-}
-
 /**
  * Actions the UI can trigger, plus the live feed. One store rather than a
  * handful of providers, because everything here shares the transport.
  */
 export const useMonitoringStore = create<MonitoringState>((set, get) => {
-  let transportSelections: Promise<void> = Promise.resolve();
   const guarded = async (work: () => Promise<unknown>) => {
     set({ busy: true, error: null });
     try {
@@ -235,7 +201,6 @@ export const useMonitoringStore = create<MonitoringState>((set, get) => {
   };
 
   return {
-    transportKind: 'ble',
     transport: null,
     status: DISCONNECTED,
     discovered: [],
@@ -244,58 +209,15 @@ export const useMonitoringStore = create<MonitoringState>((set, get) => {
     cycle: IDLE_CYCLE,
     switches: ALL_PUMPS_OFF,
     busy: false,
-    switchingTransport: false,
     error: null,
 
     ensureTransport: () => {
-      if (get().switchingTransport) throw new Error('Wait for the data source to finish switching.');
       const existing = get().transport;
       if (existing) return existing;
-      const transport = buildTransport(get().transportKind);
+      const transport = new BleSensorTransport();
       attach(transport);
       set({ transport, status: transport.status, discovered: transport.discovered });
       return transport;
-    },
-
-    /**
-     * Rebuilds the transport (and disposes the old one) when the mode
-     * changes, so switching to the simulator tears down any BLE connection.
-     */
-    selectTransport: (kind) => {
-      const selecting = transportSelections.then(async () => {
-        if (kind === get().transportKind && get().transport) return;
-        set({ switchingTransport: true, error: null });
-        try {
-          const old = get().transport;
-          for (const unsubscribe of subscriptions) unsubscribe();
-          subscriptions = [];
-
-          // ble-plx shares its native manager between instances. Await the
-          // previous destroy before constructing another, or it can destroy
-          // the new connection and report "Operation was cancelled".
-          if (sequencer.isActive) {
-            sequencer.abandon('Stopped because the data source was switched.');
-            if (old) await old.send({ type: 'pumpOff' }).catch(() => undefined);
-          }
-          set({ transport: null, status: DISCONNECTED, discovered: [], liveReading: null });
-          if (old) await old.dispose();
-
-          const transport = buildTransport(kind);
-          attach(transport);
-          set({
-            transportKind: kind,
-            transport,
-            status: transport.status,
-            discovered: transport.discovered,
-          });
-        } finally {
-          set({ switchingTransport: false });
-        }
-      });
-      transportSelections = selecting.catch((error) => {
-        set({ error: error instanceof Error ? error.message : String(error) });
-      });
-      return transportSelections;
     },
 
     toggleRecording: () => set((s) => ({ recording: !s.recording })),
@@ -343,17 +265,6 @@ export const useMonitoringStore = create<MonitoringState>((set, get) => {
         await readingRepository.clear();
         await batchRepository.clear();
       }),
-
-    loadSampleData: (batchCount = 24) =>
-      guarded(() =>
-        sampleDataSeeder.seed({
-          standard: readActiveStandard(),
-          accountId: null,
-          batchCount,
-        }),
-      ),
-
-    removeSampleData: () => guarded(() => sampleDataSeeder.remove()),
 
     acknowledgeAlert: (id) => alertRepository.acknowledge(id),
     acknowledgeAllAlerts: () => alertRepository.acknowledgeAll(),

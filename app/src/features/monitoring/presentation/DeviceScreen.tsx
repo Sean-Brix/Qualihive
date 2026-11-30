@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/core/components/Button';
-import { Segmented } from '@/core/components/Chips';
 import { Icon } from '@/core/components/Icon';
 import { ListTile } from '@/core/components/ListTile';
 import { AppBar, Screen, useBottomPadding } from '@/core/components/Screen';
@@ -11,12 +10,7 @@ import { showToast } from '@/core/components/Toast';
 import { radii } from '@/core/theme/theme';
 import { useTheme } from '@/core/theme/useTheme';
 
-import {
-  TRANSPORT_KINDS,
-  transportKindLabel,
-  useMonitoringStore,
-  type TransportKind,
-} from '../application/monitoringStore';
+import { useMonitoringStore } from '../application/monitoringStore';
 import {
   deviceDisplayName,
   isConnected,
@@ -25,16 +19,13 @@ import {
 } from '../data/transport/sensorTransport';
 import { ConnectionPill } from './widgets/ConnectionPill';
 
-/** Pick a data source, scan, and connect. */
+/** Scan for a Bluetooth LE machine and connect. */
 export function DeviceScreen() {
   const { scheme } = useTheme();
   const status = useMonitoringStore((s) => s.status);
   const devices = useMonitoringStore((s) => s.discovered);
-  const mode = useMonitoringStore((s) => s.transportKind);
-  const switchingTransport = useMonitoringStore((s) => s.switchingTransport);
   const error = useMonitoringStore((s) => s.error);
   const clearError = useMonitoringStore((s) => s.clearError);
-  const selectTransport = useMonitoringStore((s) => s.selectTransport);
   const scan = useMonitoringStore((s) => s.scan);
   const stopScan = useMonitoringStore((s) => s.stopScan);
   const connect = useMonitoringStore((s) => s.connect);
@@ -54,30 +45,10 @@ export function DeviceScreen() {
     <Screen>
       <AppBar title="Machine connection" back actions={<ConnectionPill status={status} />} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottom }]}>
-        <Text variant="titleSmall" weight="600">
-          Source
+        <Text variant="bodySmall" color={scheme.onSurfaceVariant}>
+          Connect here to the machine’s Bluetooth LE device. On Android 11 and older, turn on
+          Location as well as Bluetooth before scanning.
         </Text>
-        <View style={{ height: 8 }} />
-        <Segmented<TransportKind>
-          options={TRANSPORT_KINDS.map((kind) => ({
-            value: kind,
-            label: transportKindLabel(kind),
-            icon: kind === 'ble' ? 'bluetooth' : 'science',
-          }))}
-          value={mode}
-          onChange={selectTransport}
-        />
-        {mode === 'simulator' && (
-          <Text variant="bodySmall" style={{ marginTop: 8 }}>
-            Generates readings locally. Use this on an emulator, which has no Bluetooth radio.
-          </Text>
-        )}
-        {mode === 'ble' && (
-          <Text variant="bodySmall" style={{ marginTop: 8 }}>
-            Connect here to the machine’s Bluetooth LE device. On Android 11 and older, turn on
-            Location as well as Bluetooth before scanning.
-          </Text>
-        )}
         <View style={{ height: 20 }} />
 
         {isConnected(status) ? (
@@ -86,7 +57,7 @@ export function DeviceScreen() {
           <Button
             label={scanning ? 'Stop scanning' : 'Scan for devices'}
             icon={scanning ? 'stop' : 'bluetooth-searching'}
-            disabled={switchingTransport || status.state === 'connecting'}
+            disabled={status.state === 'connecting'}
             onPress={() => void (scanning ? stopScan() : scan())}
           />
         )}
@@ -120,7 +91,7 @@ export function DeviceScreen() {
                   </Text>
                 )
               }
-              disabled={switchingTransport || status.state === 'connecting' || isConnected(status)}
+              disabled={status.state === 'connecting' || isConnected(status)}
               onPress={() => void connect(device)}
             />
           ))

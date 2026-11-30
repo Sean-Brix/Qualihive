@@ -3,7 +3,7 @@
 React Native companion app for the Arduino-based honey filtration machine with
 quality assessment, built for Honey Ko Bee Farm. It connects to the ESP32 over
 Bluetooth LE, receives sensor readings and machine status, grades them against
-configurable quality reference values, and records each filtration session as
+fixed quality reference values, and records each filtration session as
 a traceable batch.
 
 This is a feature-for-feature port of the Flutter build in `../dart_copy`. The
@@ -76,9 +76,10 @@ Logic lives in
 | Flow | not graded | — | Process monitoring |
 
 **The turbidity range is a placeholder.** Unconfirmed thresholds are labelled
-*provisional* everywhere they appear; every range is editable in
-**More → Quality reference values**, including turning grading off; resetting
-a parameter deletes the override rather than writing the default back.
+*provisional* everywhere they appear. All accepted ranges, tolerance bands and
+grading settings are fixed and shown read-only in **More → Quality reference
+values**. Saved threshold edits from older versions no longer affect new
+assessments; archived batches retain their original verdicts and range snapshots.
 
 Defaults are in [qualitySpec.ts](src/features/monitoring/domain/qualitySpec.ts).
 
@@ -88,10 +89,10 @@ The machine moves honey in four hops, each driven by its own pump:
 
 | Pump | Moves honey | Stage it stands for |
 | ---- | ----------- | ------------------- |
-| 1 | Hopper → Filter 1 | Extracting |
+| 1 | Extraction → Filter 1 | Extracting |
 | 2 | Filter 1 → Filter 2 | Primary filtration |
-| 3 | Filter 2 → Filter 3 | Secondary filtration |
-| 4 | Filter 3 → Jar | Quality assessment |
+| 3 | Filter 2 → Quality assessment | Secondary filtration |
+| 4 | Quality assessment → Jar | Quality assessment |
 
 **Start cycle** on Home runs them **in order**: pump 1 for its set time, then
 pump 2, 3 and 4. **Skip** ends the cycle's pump at once and starts the next (on
@@ -309,8 +310,8 @@ Profiles are in `eas.json`.
 
 ### Testing Bluetooth
 
-1. Turn Bluetooth on, open **More → Machine connection**, keep **Bluetooth
-   device** selected and tap **Scan for devices**. Grant the Bluetooth (and, on
+1. Turn Bluetooth on, open **More → Machine connection** and tap **Scan for
+   devices**. Grant the Bluetooth (and, on
    Android 11 or older, Location) prompt.
 2. Any nearby BLE device should appear — earbuds, a watch — which proves the
    radio and permissions work even before the ESP32 is nearby.
@@ -330,14 +331,10 @@ npm run lint                 # expo lint
 npx drizzle-kit generate     # after editing src/core/database/schema.ts
 ```
 
-**On an emulator, switch More → Machine connection to "Simulator".** Emulators
-have no Bluetooth radio. The simulator behaves as the firmware should: it sits
-idle until the app runs its pumps, switches each one on and off on its own and
-off by itself when its time is up, loads a fresh lot of honey when pump 1
-starts after the last lot reached the jar, and fills the jar while pump 4
-runs. It puts one parameter out of range on every third lot,
-so batches, alerts and all three recommendations are reachable in a demo. **More → Load sample data**
-writes a season of generated batches for the charts.
+**Machine connections use Bluetooth LE only.** Android emulators have no
+Bluetooth radio, so use a physical phone for machine integration testing.
+The simulator and sample-data controls are no longer available in the app;
+simulation utilities remain for automated tests and development.
 
 ## Notes and limitations
 

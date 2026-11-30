@@ -35,7 +35,7 @@ export function Card({
     borderColor: borderColor ?? alpha(scheme.outlineVariant, isDark ? 0.7 : 0.8),
     overflow: 'hidden',
     padding,
-    shadowColor: '#152A24',
+    shadowColor: scheme.shadow,
     shadowOpacity: isDark ? 0.28 : 0.07,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 3 },

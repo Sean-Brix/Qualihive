@@ -173,12 +173,9 @@ export const accounts = sqliteTable(
 );
 
 /**
- * Operator-editable quality reference values — specification §9.
- *
- * §12 records that the researchers still have to approve the ranges the app
- * grades against, so the thresholds cannot be hard-coded. A row here
- * overrides the built-in default for one parameter; deleting the row restores
- * the default. The table is empty on a fresh install.
+ * Legacy threshold overrides, retained for database compatibility only.
+ * The app no longer reads or writes this table: new assessments always use
+ * the fixed built-in standard.
  */
 export const thresholds = sqliteTable('thresholds', {
   parameter: text('parameter').$type<SensorParameter>().primaryKey(),

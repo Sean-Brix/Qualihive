@@ -43,7 +43,7 @@ export function AboutScreen() {
 
         <Section
           title="What this app does"
-          body="Qualihive is the companion application for an Arduino-based honey filtration machine with quality assessment. It connects to the machine over Bluetooth, receives sensor readings and machine status, interprets the readings against configured quality reference values, and records each filtration session as a batch."
+          body="Qualihive is the companion application for an Arduino-based honey filtration machine with quality assessment. It connects to the machine over Bluetooth, receives sensor readings and machine status, interprets the readings against fixed quality reference values, and records each filtration session as a batch."
         />
         <Section
           title="What it does not do"

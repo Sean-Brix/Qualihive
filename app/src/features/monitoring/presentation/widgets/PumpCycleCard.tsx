@@ -323,7 +323,7 @@ function PumpRow({
           <Text variant="titleSmall" weight={highlight != null ? '700' : '600'}>
             {pumpLabel(pump)}
           </Text>
-          <Text variant="labelSmall" color={scheme.onSurfaceVariant} numberOfLines={1}>
+          <Text variant="labelSmall" color={scheme.onSurfaceVariant}>
             {pumpRoute(pump)}
           </Text>
         </View>

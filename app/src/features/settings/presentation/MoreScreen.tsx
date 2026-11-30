@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Children, useEffect, useState } from 'react';
+import { Children } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { ReactNode } from 'react';
 
@@ -9,15 +9,13 @@ import { Icon, type IconName } from '@/core/components/Icon';
 import { Divider, ListTile } from '@/core/components/ListTile';
 import { AppBar, Screen, useBottomPadding } from '@/core/components/Screen';
 import { Eyebrow, Text } from '@/core/components/Text';
-import { showToast } from '@/core/components/Toast';
 import { alpha, radii } from '@/core/theme/theme';
 import { useTheme } from '@/core/theme/useTheme';
 import { formatSpan } from '@/core/utils/dates';
 import { useAccount, useSessionStore } from '@/features/auth/application/sessionStore';
 import { accountInitials } from '@/features/auth/domain/account';
 import { useMonitoringStore } from '@/features/monitoring/application/monitoringStore';
-import { useBatchHistory, useUnreadAlertCount } from '@/features/monitoring/application/queries';
-import { sampleDataSeeder } from '@/features/monitoring/application/services';
+import { useUnreadAlertCount } from '@/features/monitoring/application/queries';
 import { transportLabel } from '@/features/monitoring/data/transport/sensorTransport';
 import { cycleSeconds } from '@/features/monitoring/domain/pumpCycle';
 
@@ -30,56 +28,9 @@ export function MoreScreen() {
   const account = useAccount();
   const unread = useUnreadAlertCount();
   const status = useMonitoringStore((s) => s.status);
-  const busy = useMonitoringStore((s) => s.busy);
-  const loadSampleData = useMonitoringStore((s) => s.loadSampleData);
-  const removeSampleData = useMonitoringStore((s) => s.removeSampleData);
   const signOut = useSessionStore((s) => s.signOut);
   const pumpTimers = usePumpTimers();
   const bottom = useBottomPadding(36);
-
-  // Whether the archive currently holds generated batches — re-checked
-  // whenever a batch is written or deleted.
-  const { data: batches } = useBatchHistory();
-  const [hasSamples, setHasSamples] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    void sampleDataSeeder.hasSampleData().then((value) => {
-      if (!cancelled) setHasSamples(value);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [batches]);
-
-  /**
-   * Writes or removes the demonstration archive.
-   *
-   * Deliberately a decision the beekeeper makes rather than something the app
-   * does on first launch: generated batches sitting unannounced next to real
-   * ones would be a traceability problem in the batch archive. Every
-   * generated batch says so in its notes.
-   */
-  const confirmSampleData = () => {
-    if (busy) return;
-    const loaded = hasSamples;
-    Alert.alert(
-      loaded ? 'Remove sample data?' : 'Load sample data?',
-      loaded
-        ? 'The generated batches and their readings are deleted. Batches you actually ran are left alone.'
-        : 'Writes 24 completed batches across the last two months so the Statistics and Session tabs have something to show. Each one is marked as sample data and can be removed again.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: loaded ? 'Remove' : 'Load',
-          onPress: () => {
-            void (loaded ? removeSampleData() : loadSampleData()).then(() =>
-              showToast(loaded ? 'Sample data removed.' : 'Sample data loaded.'),
-            );
-          },
-        },
-      ],
-    );
-  };
 
   const confirmSignOut = () => {
     Alert.alert(
@@ -133,9 +84,9 @@ export function MoreScreen() {
 
         <SettingsGroup eyebrow="ASSESSMENT">
           <SettingsTile
-            icon="tune"
+            icon="lock-outline"
             title="Quality reference values"
-            subtitle="Accepted ranges each parameter is graded on"
+            subtitle="Fixed standard ranges used to assess each parameter"
             onPress={() => router.push('/more/reference-values')}
           />
         </SettingsGroup>
@@ -147,16 +98,6 @@ export function MoreScreen() {
             title="About Qualihive"
             subtitle="Project, sensors and system information"
             onPress={() => router.push('/more/about')}
-          />
-          <SettingsTile
-            icon={hasSamples ? 'layers-clear' : 'auto-graph'}
-            title={hasSamples ? 'Remove sample data' : 'Load sample data'}
-            subtitle={
-              hasSamples
-                ? 'Generated batches are in the archive'
-                : 'Fill the charts with a season of generated batches'
-            }
-            onPress={confirmSampleData}
           />
         </SettingsGroup>
         <View style={{ height: 14 }} />

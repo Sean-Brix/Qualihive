@@ -17,7 +17,6 @@ import { useTheme } from '@/core/theme/useTheme';
 import { useSessionStore } from '@/features/auth/application/sessionStore';
 import { useMonitoringStore } from '@/features/monitoring/application/monitoringStore';
 import { usePumpTimerStore } from '@/features/settings/application/pumpTimerStore';
-import { StandardSync } from '@/features/settings/application/standardStore';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -74,7 +73,6 @@ export default function RootLayout() {
           <Splash />
         ) : (
           <>
-            <StandardSync />
             <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
               <Stack.Protected guard={signedIn}>
                 <Stack.Screen name="(tabs)" />

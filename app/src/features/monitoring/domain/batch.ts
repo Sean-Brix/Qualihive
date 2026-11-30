@@ -12,13 +12,17 @@ import {
 import { QUALITY_STATUSES, SENSOR_PARAMETERS, type QualityStatus, type SensorParameter } from './qualitySpec';
 import { makeReading, valueOf, type SensorReading } from './sensorReading';
 
+/** Identifies generated records saved by earlier versions of the app. */
+export const SAMPLE_DATA_MARKER =
+  'Sample data — generated to demonstrate the app, not a real run.';
+
 /**
  * One parameter's verdict, frozen at the moment the batch was assessed.
  *
  * Specification §7 asks for parameter-level status results to be part of the
  * stored batch record. Keeping the thresholds alongside the value means an
- * old record still explains itself after somebody edits the standard in
- * Settings — the archive shows what it was graded against at the time.
+ * old record still explains itself when the built-in standard is updated
+ * in a future release — the archive shows the ranges used at the time.
  */
 export interface BatchParameterResult {
   readonly parameter: SensorParameter;

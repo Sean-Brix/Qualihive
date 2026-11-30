@@ -1,6 +1,6 @@
 import { SeededRandom, type RandomSource } from '@/core/utils/random';
 
-import { aggregateReadings, makeBatch, withVerdict, type Batch } from '../domain/batch';
+import { SAMPLE_DATA_MARKER, aggregateReadings, makeBatch, withVerdict, type Batch } from '../domain/batch';
 import { BatchRun } from '../domain/batchRun';
 import { randomProfile, type HoneyTrouble } from '../domain/honeyProfile';
 import { evaluateReading } from '../domain/qualityEvaluation';
@@ -9,9 +9,7 @@ import type { BatchRepository } from './batchRepository';
 import type { ReadingRepository } from './readingRepository';
 import { SIMULATOR_DEVICE } from './transport/simulatedSensorTransport';
 
-/** Written into the notes of every generated batch. */
-export const SAMPLE_DATA_MARKER =
-  'Sample data — generated to demonstrate the app, not a real run.';
+export { SAMPLE_DATA_MARKER } from '../domain/batch';
 
 /** Roughly how many cycles an apiary puts through in a week. */
 const RUNS_PER_WEEK = 3;

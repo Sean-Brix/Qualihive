@@ -5,9 +5,9 @@ import type { SensorReading } from './sensorReading';
  * The four pumps, the cycle that runs them one after another, and the
  * switches that run any of them by hand.
  *
- * The machine moves honey in four hops — hopper to filter 1, filter 1 to
- * filter 2, filter 2 to filter 3, filter 3 to the jar — each driven by its
- * own pump. The cycle runs them in turn: pump 1 for its set time, then pump
+ * The machine moves honey in four hops — extraction to filter 1, filter 1 to
+ * filter 2, filter 2 to quality assessment, quality assessment to the jar —
+ * each driven by its own pump. The cycle runs them in turn: pump 1 for its set time, then pump
  * 2, and so on. Skip cuts the cycle's pump short and moves straight on to the
  * next.
  *
@@ -28,10 +28,10 @@ export const isPumpNumber = (value: unknown): value is PumpNumber =>
   value === 1 || value === 2 || value === 3 || value === 4;
 
 const PUMP_INFO: Record<PumpNumber, { from: string; to: string; description: string }> = {
-  1: { from: 'Hopper', to: 'Filter 1', description: 'Drawing honey from the hopper into filter 1' },
+  1: { from: 'Extraction', to: 'Filter 1', description: 'Moving extracted honey into filter 1' },
   2: { from: 'Filter 1', to: 'Filter 2', description: 'Moving honey from filter 1 into filter 2' },
-  3: { from: 'Filter 2', to: 'Filter 3', description: 'Moving honey from filter 2 into filter 3' },
-  4: { from: 'Filter 3', to: 'Jar', description: 'Filling the jar from filter 3' },
+  3: { from: 'Filter 2', to: 'Quality assessment', description: 'Moving honey from filter 2 into quality assessment' },
+  4: { from: 'Quality assessment', to: 'Jar', description: 'Filling the jar after quality assessment' },
 };
 
 export const pumpLabel = (pump: PumpNumber) => `Pump ${pump}`;

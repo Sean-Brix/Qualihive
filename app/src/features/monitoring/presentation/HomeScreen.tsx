@@ -413,9 +413,9 @@ function TotalsRow({
 }) {
   return (
     <View style={styles.totals}>
-      <Stat icon="inventory-2" label="Batches" value={String(batchCount)} />
-      <Stat icon="scale" label="Processed" value={`${totalWeightKg.toFixed(1)} kg`} />
-      <Stat icon="verified" label="Acceptable" value={rate == null ? '—' : `${Math.round(rate * 100)}%`} />
+      <Stat icon="inventory-2" label="Overall batches" value={String(batchCount)} />
+      <Stat icon="scale" label="Overall processed honey" value={`${totalWeightKg.toFixed(1)} kg`} />
+      <Stat icon="verified" label="Overall acceptable honey" value={rate == null ? '—' : `${Math.round(rate * 100)}%`} />
     </View>
   );
 }
@@ -456,9 +456,10 @@ const styles = StyleSheet.create({
   waitingCopy: { paddingHorizontal: 22, paddingTop: 22, paddingBottom: 24, justifyContent: 'center' },
   waitingPill: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 5, borderRadius: radii.pill },
   listening: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  totals: { flexDirection: 'row', gap: 12 },
+  totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   stat: {
     flex: 1,
+    minWidth: 90,
     paddingHorizontal: 12,
     paddingTop: 13,
     paddingBottom: 14,

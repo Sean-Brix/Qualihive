@@ -13,8 +13,8 @@ import { useTheme } from '@/core/theme/useTheme';
 import { formatDuration, formatHms, formatYMMMdHm } from '@/core/utils/dates';
 import { useMonitoringStore } from '@/features/monitoring/application/monitoringStore';
 import { useBatchByCode, useBatchReadings } from '@/features/monitoring/application/queries';
-import { SAMPLE_DATA_MARKER } from '@/features/monitoring/data/sampleDataSeeder';
 import {
+  SAMPLE_DATA_MARKER,
   batchDurationMs,
   batchWeightKg,
   resultRangeLabel,

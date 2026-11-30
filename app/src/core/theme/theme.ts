@@ -1,16 +1,15 @@
 import type { TextStyle } from 'react-native';
 
 /**
- * The visual language for Qualihive: warm apiary materials with the calm,
- * high-contrast structure of a field instrument. Ported token-for-token from
- * the Flutter theme so both builds look the same.
+ * The visual language for Qualihive: light amber surfaces, dark amber
+ * controls and warm brown text, with a matching amber night palette.
  */
 export const brand = {
   honey: '#E4A12D',
   honeyLight: '#F5C86A',
-  ink: '#17352E',
-  parchment: '#FAF5E9',
-  sage: '#5E7E71',
+  amber: '#8A4B08',
+  ink: '#3D280D',
+  parchment: '#FFF8EB',
 } as const;
 
 export interface ColorScheme {
@@ -44,59 +43,59 @@ export interface ColorScheme {
 }
 
 export const lightScheme: ColorScheme = {
-  primary: brand.ink,
+  primary: brand.amber,
   onPrimary: '#FFFFFF',
-  primaryContainer: '#DCECE5',
-  onPrimaryContainer: '#113A31',
-  secondary: '#9A5D00',
+  primaryContainer: '#FFE6B7',
+  onPrimaryContainer: '#4F2D08',
+  secondary: '#9A6100',
   onSecondary: '#FFFFFF',
-  secondaryContainer: '#FFE7B5',
-  onSecondaryContainer: '#3B2600',
-  tertiary: brand.sage,
-  surface: '#FFFCF6',
-  onSurface: '#1D2925',
-  onSurfaceVariant: '#59645F',
-  surfaceContainerHighest: '#E1E6E2',
-  outline: '#7A8680',
-  outlineVariant: '#D9E0DC',
+  secondaryContainer: '#FFF0CB',
+  onSecondaryContainer: '#563300',
+  tertiary: '#A47124',
+  surface: '#FFFCF5',
+  onSurface: '#332414',
+  onSurfaceVariant: '#756149',
+  surfaceContainerHighest: '#F0E2CC',
+  outline: '#95806A',
+  outlineVariant: '#E8D6B9',
   error: '#B74336',
   onError: '#FFFFFF',
   errorContainer: '#FFDAD5',
   onErrorContainer: '#410E0B',
   shadow: '#000000',
   scaffold: brand.parchment,
-  card: '#FFFCF7',
+  card: '#FFFCF6',
   inputFill: 'rgba(255,255,255,0.78)',
   snackBar: brand.ink,
   onSnackBar: '#FFFFFF',
 };
 
 export const darkScheme: ColorScheme = {
-  primary: '#9AD8C2',
-  onPrimary: '#05372C',
-  primaryContainer: '#24483E',
-  onPrimaryContainer: '#D8F3E9',
+  primary: '#F5BD5A',
+  onPrimary: '#442A06',
+  primaryContainer: '#67420C',
+  onPrimaryContainer: '#FFE3AE',
   secondary: brand.honeyLight,
-  onSecondary: '#482A00',
-  secondaryContainer: '#59400E',
-  onSecondaryContainer: '#FFE5AE',
-  tertiary: '#AFCDBF',
-  surface: '#121B18',
-  onSurface: '#E5EEE9',
-  onSurfaceVariant: '#BBC8C2',
-  surfaceContainerHighest: '#2C3733',
-  outline: '#84928C',
-  outlineVariant: '#3B4843',
+  onSecondary: '#3E2A0A',
+  secondaryContainer: '#59401B',
+  onSecondaryContainer: '#FFE7BB',
+  tertiary: '#D1AA74',
+  surface: '#21190F',
+  onSurface: '#F6E8D5',
+  onSurfaceVariant: '#D6C3A8',
+  surfaceContainerHighest: '#3C3020',
+  outline: '#A49176',
+  outlineVariant: '#55442E',
   error: '#FFB4A9',
   onError: '#5F1A12',
   errorContainer: '#713128',
   onErrorContainer: '#FFDAD5',
   shadow: '#000000',
-  scaffold: '#0C1411',
-  card: '#15201C',
-  inputFill: 'rgba(44,55,51,0.42)',
-  snackBar: '#E3EDE8',
-  onSnackBar: '#15201C',
+  scaffold: '#171109',
+  card: '#281E12',
+  inputFill: 'rgba(60,48,32,0.42)',
+  snackBar: '#F4E6D1',
+  onSnackBar: '#281E12',
 };
 
 /**

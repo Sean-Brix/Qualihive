@@ -321,11 +321,8 @@ const FLOW = makeSpec({
 /**
  * The full set of thresholds the app grades against.
  *
- * A value object rather than a set of constants because specification §9 asks
- * for the reference thresholds to be editable, and §12 records that the
- * approved ranges are still to be confirmed by the researchers. The active
- * standard is loaded from the database at startup; [DEFAULT_STANDARD] is what
- * a fresh install starts from.
+ * The live app always uses [DEFAULT_STANDARD]. Separate value objects allow
+ * archived batches to retain the exact ranges used for their assessment.
  */
 export interface QualityStandard {
   readonly specs: readonly ParameterSpec[];
@@ -335,15 +332,17 @@ export interface QualityStandard {
  * Ranges as supplied by the reference material, plus provisional
  * placeholders where the researchers have not yet confirmed a range.
  */
-export const DEFAULT_STANDARD: QualityStandard = {
-  specs: [PH, TEMPERATURE, ELECTRICAL_CONDUCTIVITY, TURBIDITY, COLOR, WEIGHT, FLOW],
-};
+export const DEFAULT_STANDARD: QualityStandard = Object.freeze({
+  specs: Object.freeze(
+    [PH, TEMPERATURE, ELECTRICAL_CONDUCTIVITY, TURBIDITY, COLOR, WEIGHT, FLOW].map((spec) => Object.freeze(spec)),
+  ),
+});
 
 export function specOf(standard: QualityStandard, parameter: SensorParameter): ParameterSpec {
   return standard.specs.find((spec) => spec.parameter === parameter)!;
 }
 
-/** The template a parameter resets to, ignoring any operator edits. */
+/** The fixed built-in specification for a parameter. */
 export const defaultSpecOf = (parameter: SensorParameter) => specOf(DEFAULT_STANDARD, parameter);
 
 /** Parameters that carry a verdict, in display order. */
