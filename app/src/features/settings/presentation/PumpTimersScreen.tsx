@@ -9,7 +9,6 @@ import { InfoPanel } from '@/core/components/Misc';
 import { AppBar, Screen, useBottomPadding } from '@/core/components/Screen';
 import { Sheet } from '@/core/components/Sheet';
 import { Text } from '@/core/components/Text';
-import { TextField } from '@/core/components/TextField';
 import { showToast } from '@/core/components/Toast';
 import { alpha } from '@/core/theme/theme';
 import { useTheme } from '@/core/theme/useTheme';
@@ -18,8 +17,6 @@ import { useMonitoringStore } from '@/features/monitoring/application/monitoring
 import {
   DEFAULT_PUMP_SECONDS,
   MANUAL_PUMP_SECONDS,
-  MAX_PUMP_SECONDS,
-  MIN_PUMP_SECONDS,
   PUMPS,
   cycleSeconds,
   pumpLabel,
@@ -157,39 +154,7 @@ function TimerEditor({
   onSave: (seconds: number) => void;
 }) {
   const { scheme } = useTheme();
-  const [minutes, setMinutes] = useState(String(Math.floor(seconds / 60)));
-  const [secs, setSecs] = useState(String(seconds % 60));
-  const [error, setError] = useState<string | null>(null);
-
-  const parse = (text: string): number | null => {
-    const trimmed = text.trim();
-    if (trimmed.length === 0) return 0;
-    return /^\d+$/.test(trimmed) ? Number(trimmed) : null;
-  };
-
-  const total = (() => {
-    const m = parse(minutes);
-    const s = parse(secs);
-    return m == null || s == null ? null : m * 60 + s;
-  })();
-
-  const pick = (value: number) => {
-    setMinutes(String(Math.floor(value / 60)));
-    setSecs(String(value % 60));
-    setError(null);
-  };
-
-  const submit = () => {
-    if (total == null) {
-      setError('Enter whole minutes and seconds.');
-      return;
-    }
-    if (total < MIN_PUMP_SECONDS || total > MAX_PUMP_SECONDS) {
-      setError(`Choose between ${formatSpan(MIN_PUMP_SECONDS)} and ${formatSpan(MAX_PUMP_SECONDS)}.`);
-      return;
-    }
-    onSave(total);
-  };
+  const [total, setTotal] = useState(seconds);
 
   return (
     <View style={styles.editor}>
@@ -202,44 +167,14 @@ function TimerEditor({
 
       <View style={styles.presets}>
         {PRESETS.map((value) => (
-          <FilterChip key={value} label={formatSpan(value)} selected={total === value} onPress={() => pick(value)} />
+          <FilterChip key={value} label={formatSpan(value)} selected={total === value} onPress={() => setTotal(value)} />
         ))}
       </View>
-
-      <View style={styles.fieldRow}>
-        <TextField
-          label="Minutes"
-          value={minutes}
-          onChangeText={(text) => {
-            setMinutes(text);
-            setError(null);
-          }}
-          keyboardType="number-pad"
-          dense
-          style={{ flex: 1 }}
-        />
-        <TextField
-          label="Seconds"
-          value={secs}
-          onChangeText={(text) => {
-            setSecs(text);
-            setError(null);
-          }}
-          keyboardType="number-pad"
-          dense
-          style={{ flex: 1 }}
-        />
-      </View>
-      {error != null && (
-        <Text variant="bodySmall" color={scheme.error} style={{ marginTop: 8 }}>
-          {error}
-        </Text>
-      )}
 
       <View style={styles.actions}>
         <Button variant="text" label="Restore default" onPress={() => onSave(DEFAULT_PUMP_SECONDS)} />
         <View style={{ flex: 1 }} />
-        <Button label="Save" onPress={submit} />
+        <Button label="Save" onPress={() => onSave(total)} />
       </View>
     </View>
   );
@@ -261,6 +196,5 @@ const styles = StyleSheet.create({
   },
   editor: { paddingHorizontal: 20, paddingBottom: 8 },
   presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 18 },
-  fieldRow: { flexDirection: 'row', gap: 12, marginTop: 16 },
   actions: { flexDirection: 'row', alignItems: 'center', marginTop: 24 },
 });

@@ -78,9 +78,11 @@ function ThresholdTile({ spec }: { spec: ParameterSpec }) {
               Tolerance {tolerance}
             </Text>
           )}
-          <Text variant="labelSmall" color={provisional ? scheme.error : scheme.onSurfaceVariant} style={{ marginTop: 2 }}>
-            {thresholdSourceLabel(spec.source)}
-          </Text>
+          {!provisional && (
+            <Text variant="labelSmall" color={scheme.onSurfaceVariant} style={{ marginTop: 2 }}>
+              {thresholdSourceLabel(spec.source)}
+            </Text>
+          )}
         </View>
         <Icon name="lock-outline" size={18} color={scheme.outline} accessibilityLabel="Read-only" />
       </View>
