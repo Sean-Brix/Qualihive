@@ -21,13 +21,13 @@ export interface HoneyColorGradeInfo {
 }
 
 export const HONEY_COLOR_GRADES: readonly HoneyColorGradeInfo[] = [
-  { name: 'waterWhite', label: 'Water white', minPfund: 0, maxPfund: 8 },
-  { name: 'extraWhite', label: 'Extra white', minPfund: 8, maxPfund: 17 },
+  { name: 'waterWhite', label: 'Water White', minPfund: 0, maxPfund: 8 },
+  { name: 'extraWhite', label: 'Extra White', minPfund: 8, maxPfund: 17 },
   { name: 'white', label: 'White', minPfund: 17, maxPfund: 34 },
-  { name: 'extraLightAmber', label: 'Extra light amber', minPfund: 34, maxPfund: 50 },
-  { name: 'lightAmber', label: 'Light amber', minPfund: 50, maxPfund: 85 },
+  { name: 'extraLightAmber', label: 'Extra Light Amber', minPfund: 34, maxPfund: 50 },
+  { name: 'lightAmber', label: 'Light Amber', minPfund: 50, maxPfund: 85 },
   { name: 'amber', label: 'Amber', minPfund: 85, maxPfund: 114 },
-  { name: 'darkAmber', label: 'Dark amber', minPfund: 114, maxPfund: 150 },
+  { name: 'darkAmber', label: 'Dark Amber', minPfund: 114, maxPfund: 150 },
 ];
 
 /** Lowest grade accepted by the reference study. */
@@ -53,11 +53,20 @@ export function isGradeAcceptable(grade: HoneyColorGrade): boolean {
   return index >= gradeIndex(ACCEPTABLE_FLOOR) && index <= gradeIndex(ACCEPTABLE_CEILING);
 }
 
+/** Cutoffs belong to the lighter grade; Dark Amber starts above 114 mm. */
 export function gradeFromPfund(pfund: number): HoneyColorGrade {
   for (const grade of HONEY_COLOR_GRADES) {
-    if (pfund < grade.maxPfund) return grade.name;
+    if (pfund <= grade.maxPfund) return grade.name;
   }
   return 'darkAmber';
+}
+
+/** Unambiguous ranges for the reference chart, including its open-ended last band. */
+export function gradeRangeLabel(grade: HoneyColorGrade): string {
+  const info = gradeInfo(grade);
+  if (grade === 'darkAmber') return `Above ${info.minPfund} mm`;
+  const lower = info.minPfund === 0 ? '0' : `>${info.minPfund}`;
+  return `${lower}\u2013${info.maxPfund} mm`;
 }
 
 const normaliseKey = (value: string) => value.trim().toLowerCase().replace(/[ _-]/g, '');
@@ -144,10 +153,12 @@ export function effectivePfund(color: HoneyColor): number | null {
 }
 
 /**
- * The grade to display: the device's own classification wins, otherwise
- * whatever [effectivePfund] resolves to.
+ * Grade measured Pfund first so the name agrees with the displayed reading.
+ * Without Pfund, use the device's classification, then the RGB estimate.
  */
 export function colorGrade(color: HoneyColor): HoneyColorGrade | null {
+  if (color.pfund != null) return gradeFromPfund(color.pfund);
+
   const named = gradeFromLabel(color.label);
   if (named != null) return named;
 

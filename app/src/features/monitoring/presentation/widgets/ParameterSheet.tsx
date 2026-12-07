@@ -6,7 +6,7 @@ import { Text } from '@/core/components/Text';
 import { alpha, radii } from '@/core/theme/theme';
 import { useTheme } from '@/core/theme/useTheme';
 
-import { colorHex, gradeLabel } from '../../domain/honeyColor';
+import { HONEY_COLOR_GRADES, colorHex, gradeLabel, gradeRangeLabel } from '../../domain/honeyColor';
 import {
   displayValue,
   evaluationColorGrade,
@@ -95,6 +95,49 @@ function SheetBody({ evaluation }: { evaluation: ParameterEvaluation }) {
         <Row label="Reference" value={thresholdSourceLabel(spec.source)} />
       </View>
 
+      {spec.parameter === 'color' && (
+        <View style={styles.chart}>
+          <Text variant="titleSmall" weight="700" style={{ marginBottom: 10 }}>
+            Honey colour scale
+          </Text>
+          <View style={[styles.chartRow, { borderBottomColor: scheme.outlineVariant }]}>
+            <Text variant="labelMedium" color={scheme.onSurfaceVariant} style={{ flex: 1 }}>
+              Pfund reading
+            </Text>
+            <Text variant="labelMedium" color={scheme.onSurfaceVariant} style={{ flex: 1 }}>
+              Honey colour
+            </Text>
+          </View>
+          {HONEY_COLOR_GRADES.map((entry) => {
+            const selected = entry.name === grade;
+            return (
+              <View
+                key={entry.name}
+                accessible
+                accessibilityLabel={`${gradeRangeLabel(entry.name)}, ${entry.label}${selected ? ', current grade' : ''}`}
+                style={[
+                  styles.chartRow,
+                  {
+                    borderBottomColor: scheme.outlineVariant,
+                    backgroundColor: selected ? scheme.primaryContainer : undefined,
+                  },
+                ]}
+              >
+                <Text variant="bodySmall" style={{ flex: 1 }}>
+                  {gradeRangeLabel(entry.name)}
+                </Text>
+                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text variant="bodySmall" weight={selected ? '700' : '400'} style={{ flex: 1 }}>
+                    {entry.label}
+                  </Text>
+                  {selected && <Icon name="check" size={16} color={scheme.onPrimaryContainer} />}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      )}
+
       {spec.note != null && (
         <View style={[styles.note, { backgroundColor: alpha(scheme.surfaceContainerHighest, 0.6) }]}>
           <Text variant="bodySmall" color={scheme.onSurfaceVariant}>
@@ -145,6 +188,8 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 5 },
   rowLabel: { width: 140 },
+  chart: { marginTop: 20 },
+  chartRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   note: { marginTop: 16, padding: 12, borderRadius: 12 },
   provisional: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
 });

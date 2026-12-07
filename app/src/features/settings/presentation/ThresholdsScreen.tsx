@@ -7,7 +7,6 @@ import { AppBar, Screen, useBottomPadding } from '@/core/components/Screen';
 import { Text } from '@/core/components/Text';
 import { useTheme } from '@/core/theme/useTheme';
 import {
-  isProvisional,
   rangeLabel,
   thresholdSourceLabel,
   toleranceLabel,
@@ -55,7 +54,6 @@ export function ThresholdsScreen() {
 function ThresholdTile({ spec }: { spec: ParameterSpec }) {
   const { scheme } = useTheme();
   const tolerance = toleranceLabel(spec);
-  const provisional = isProvisional(spec);
 
   return (
     <Card>
@@ -66,9 +64,6 @@ function ThresholdTile({ spec }: { spec: ParameterSpec }) {
             <Text variant="titleSmall" weight="600" style={{ flex: 1 }}>
               {spec.label}
             </Text>
-            {provisional && (
-              <Icon name="help-outline" size={16} color={scheme.error} accessibilityLabel="Awaiting researcher approval" />
-            )}
           </View>
           <Text variant="bodySmall" style={{ marginTop: 4 }}>
             {spec.rated ? `Accepted ${rangeLabel(spec)}` : 'Recorded but not graded'}
@@ -78,7 +73,7 @@ function ThresholdTile({ spec }: { spec: ParameterSpec }) {
               Tolerance {tolerance}
             </Text>
           )}
-          {!provisional && (
+          {spec.source !== 'provisional' && (
             <Text variant="labelSmall" color={scheme.onSurfaceVariant} style={{ marginTop: 2 }}>
               {thresholdSourceLabel(spec.source)}
             </Text>

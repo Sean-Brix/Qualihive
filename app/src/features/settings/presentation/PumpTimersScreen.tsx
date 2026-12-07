@@ -28,7 +28,7 @@ import {
 import { usePumpTimerStore, usePumpTimers } from '../application/pumpTimerStore';
 
 /** One-tap lengths for the editor, in seconds. */
-const PRESETS: readonly number[] = [30, 60, 120, 300, 600];
+const PRESETS: readonly number[] = [30, 60, 120, 300, 600, 900, 1200, 1500, 1800];
 
 /**
  * How long each of the four pumps runs.

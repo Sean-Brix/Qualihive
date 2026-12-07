@@ -42,7 +42,7 @@ export function SensorCard({ evaluation, onPress, style }: SensorCardProps) {
     status === 'missing'
       ? 'Not reported'
       : grade != null
-        ? gradeLabel(grade)
+        ? displayValue(evaluation)
         : spec.rated
           ? `Range ${rangeLabel(spec)}`
           : 'Recorded for reference';
@@ -52,7 +52,7 @@ export function SensorCard({ evaluation, onPress, style }: SensorCardProps) {
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${spec.label}, ${displayValue(evaluation)}, ${statusChipLabel(status)}`}
+      accessibilityLabel={`${spec.label}, ${grade == null ? '' : `${gradeLabel(grade)}, `}${displayValue(evaluation)}, ${statusChipLabel(status)}`}
       android_ripple={{ color: alpha(scheme.secondary, 0.12) }}
       style={({ pressed }) => [
         styles.card,
@@ -89,8 +89,8 @@ export function SensorCard({ evaluation, onPress, style }: SensorCardProps) {
           adjustsFontSizeToFit
           style={styles.value}
         >
-          {evaluation.value == null ? '—' : formatValue(spec, evaluation.value)}
-          {spec.unit.length > 0 && (
+          {grade != null ? gradeLabel(grade) : evaluation.value == null ? '—' : formatValue(spec, evaluation.value)}
+          {grade == null && spec.unit.length > 0 && (
             <Text variant="bodySmall" color={scheme.onSurfaceVariant}>
               {' '}
               {spec.unit}
@@ -105,7 +105,7 @@ export function SensorCard({ evaluation, onPress, style }: SensorCardProps) {
             {statusChipLabel(status)}
           </Text>
         </View>
-        <Text variant="labelSmall" color={scheme.onSurfaceVariant} numberOfLines={1} style={styles.subtitle}>
+        <Text variant="labelSmall" color={scheme.onSurfaceVariant} numberOfLines={grade == null ? 1 : 2} style={styles.subtitle}>
           {subtitle}
         </Text>
       </View>

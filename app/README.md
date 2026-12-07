@@ -75,8 +75,9 @@ Logic lives in
 | Weight | not graded | — | Production figure |
 | Flow | not graded | — | Process monitoring |
 
-**The turbidity range is a placeholder.** Unconfirmed thresholds are labelled
-*provisional* everywhere they appear. All accepted ranges, tolerance bands and
+**The turbidity range is a placeholder.** The Reference values screen omits
+provisional source messages; assessment details retain the source information.
+All accepted ranges, tolerance bands and
 grading settings are fixed and shown read-only in **More → Quality reference
 values**. Saved threshold edits from older versions no longer affect new
 assessments; archived batches retain their original verdicts and range snapshots.
@@ -97,7 +98,9 @@ The machine moves honey in four hops, each driven by its own pump:
 **Start cycle** on Home runs them **in order**: pump 1 for its set time, then
 pump 2, 3 and 4. **Skip** ends the cycle's pump at once and starts the next (on
 pump 4 it finishes the cycle); **Stop** switches every pump off. Each pump's
-time is set in **More → Pump timers** (default 1 min, 5 s to 2 h); a running
+time is set in **More → Pump timers** (default 1 min), using preset choices of
+30 s, 1, 2, 5, 10, 15, 20, 25 or 30 min. There are no custom minutes/seconds
+fields. Previously saved durations are retained; a running
 cycle keeps the times it started with.
 
 Every pump also has its own **on/off switch** on Home, live at any time — with
