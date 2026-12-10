@@ -54,6 +54,7 @@ export function ThresholdsScreen() {
 function ThresholdTile({ spec }: { spec: ParameterSpec }) {
   const { scheme } = useTheme();
   const tolerance = toleranceLabel(spec);
+  const sourceLabel = thresholdSourceLabel(spec.source);
 
   return (
     <Card>
@@ -73,9 +74,9 @@ function ThresholdTile({ spec }: { spec: ParameterSpec }) {
               Tolerance {tolerance}
             </Text>
           )}
-          {spec.source !== 'provisional' && (
+          {sourceLabel != null && (
             <Text variant="labelSmall" color={scheme.onSurfaceVariant} style={{ marginTop: 2 }}>
-              {thresholdSourceLabel(spec.source)}
+              {sourceLabel}
             </Text>
           )}
         </View>

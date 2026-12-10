@@ -9,7 +9,7 @@ import { AppBar, Screen, useBottomPadding } from '@/core/components/Screen';
 import { Text } from '@/core/components/Text';
 import { radii } from '@/core/theme/theme';
 import { useTheme } from '@/core/theme/useTheme';
-import { isProvisional, rangeLabel, thresholdSourceLabel } from '@/features/monitoring/domain/qualitySpec';
+import { rangeLabel, thresholdSourceLabel } from '@/features/monitoring/domain/qualitySpec';
 import { parameterIcon } from '@/features/monitoring/presentation/widgets/qualityColors';
 
 import { useActiveStandard } from '../application/standardStore';
@@ -59,20 +59,25 @@ export function AboutScreen() {
         </Text>
         <View style={{ height: 10 }} />
         <Card style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
-          {standard.specs.map((spec) => (
-            <View key={spec.parameter} style={styles.specRow}>
-              <Icon name={parameterIcon(spec.parameter)} size={16} color={scheme.onSurfaceVariant} />
-              <View style={{ flex: 1 }}>
-                <Text variant="bodyMedium">{spec.label}</Text>
-                <Text variant="labelSmall" color={isProvisional(spec) ? scheme.error : scheme.onSurfaceVariant}>
-                  {thresholdSourceLabel(spec.source)}
+          {standard.specs.map((spec) => {
+            const sourceLabel = thresholdSourceLabel(spec.source);
+            return (
+              <View key={spec.parameter} style={styles.specRow}>
+                <Icon name={parameterIcon(spec.parameter)} size={16} color={scheme.onSurfaceVariant} />
+                <View style={{ flex: 1 }}>
+                  <Text variant="bodyMedium">{spec.label}</Text>
+                  {sourceLabel != null && (
+                    <Text variant="labelSmall" color={scheme.onSurfaceVariant}>
+                      {sourceLabel}
+                    </Text>
+                  )}
+                </View>
+                <Text variant="bodySmall" weight="600">
+                  {rangeLabel(spec)}
                 </Text>
               </View>
-              <Text variant="bodySmall" weight="600">
-                {rangeLabel(spec)}
-              </Text>
-            </View>
-          ))}
+            );
+          })}
         </Card>
         <View style={{ height: 24 }} />
 

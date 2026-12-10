@@ -47,6 +47,7 @@ function SheetBody({ evaluation }: { evaluation: ParameterEvaluation }) {
   const { spec, status } = evaluation;
   const color = statusColor(status, scheme);
   const tolerance = toleranceLabel(spec);
+  const sourceLabel = thresholdSourceLabel(spec.source);
   const hex = evaluation.color ? colorHex(evaluation.color) : null;
   const grade = evaluationColorGrade(evaluation);
 
@@ -92,7 +93,7 @@ function SheetBody({ evaluation }: { evaluation: ParameterEvaluation }) {
         {tolerance != null && <Row label="Tolerance band" value={tolerance} />}
         {hex != null && <Row label="Measured colour" value={hex} />}
         {grade != null && <Row label="Colour grade" value={gradeLabel(grade)} />}
-        <Row label="Reference" value={thresholdSourceLabel(spec.source)} />
+        {sourceLabel != null && <Row label="Reference" value={sourceLabel} />}
       </View>
 
       {spec.parameter === 'color' && (

@@ -9,6 +9,7 @@ import { InfoPanel } from '@/core/components/Misc';
 import { AppBar, Screen, useBottomPadding } from '@/core/components/Screen';
 import { Sheet } from '@/core/components/Sheet';
 import { Text } from '@/core/components/Text';
+import { TextField } from '@/core/components/TextField';
 import { showToast } from '@/core/components/Toast';
 import { alpha } from '@/core/theme/theme';
 import { useTheme } from '@/core/theme/useTheme';
@@ -17,6 +18,8 @@ import { useMonitoringStore } from '@/features/monitoring/application/monitoring
 import {
   DEFAULT_PUMP_SECONDS,
   MANUAL_PUMP_SECONDS,
+  MAX_PUMP_SECONDS,
+  MIN_PUMP_SECONDS,
   PUMPS,
   cycleSeconds,
   pumpLabel,
@@ -74,10 +77,12 @@ export function PumpTimersScreen() {
       />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottom }]}>
         <InfoPanel icon="timer">
-          When a cycle starts, pump 1 runs for its time, then pump 2, 3 and 4 in turn. Skip on Home
-          ends the cycle&apos;s pump early and moves straight on to the next. These times are for the
-          cycle: a pump switched on by hand on Home runs until you switch it off, for up to{' '}
-          {formatSpan(MANUAL_PUMP_SECONDS)}.
+          <Text variant="bodySmall" color={scheme.onSurfaceVariant}>
+            When a cycle starts, pump 1 runs for its time, then pump 2, 3 and 4 in turn. Skip on Home
+            ends the cycle&apos;s pump early and moves straight on to the next. These times are for the
+            cycle: a pump switched on by hand on Home runs until you switch it off, for up to{' '}
+            {formatSpan(MANUAL_PUMP_SECONDS)}.
+          </Text>
         </InfoPanel>
         {cycleRunning && (
           <InfoPanel icon="info-outline" style={{ marginTop: 10 }}>
@@ -154,7 +159,28 @@ function TimerEditor({
   onSave: (seconds: number) => void;
 }) {
   const { scheme } = useTheme();
-  const [total, setTotal] = useState(seconds);
+  const [preset, setPreset] = useState(seconds);
+  const [custom, setCustom] = useState(!PRESETS.includes(seconds));
+  const [minutes, setMinutes] = useState(String(Math.floor(seconds / 60)));
+  const [remainder, setRemainder] = useState(String(seconds % 60));
+  const wholeNumbers = /^\d*$/.test(minutes.trim()) && /^\d*$/.test(remainder.trim());
+  const customSeconds = Number(minutes) * 60 + Number(remainder);
+  const error = !wholeNumbers
+    ? 'Use whole minutes and seconds.'
+    : Number(remainder) > 59
+      ? 'Seconds must be between 0 and 59.'
+      : customSeconds < MIN_PUMP_SECONDS || customSeconds > MAX_PUMP_SECONDS
+        ? `Choose a time from ${formatSpan(MIN_PUMP_SECONDS)} to ${formatSpan(MAX_PUMP_SECONDS)}.`
+        : null;
+  const total = custom ? customSeconds : preset;
+  const valid = !custom || error == null;
+
+  const selectPreset = (value: number) => {
+    setPreset(value);
+    setCustom(false);
+    setMinutes(String(Math.floor(value / 60)));
+    setRemainder(String(value % 60));
+  };
 
   return (
     <View style={styles.editor}>
@@ -167,14 +193,48 @@ function TimerEditor({
 
       <View style={styles.presets}>
         {PRESETS.map((value) => (
-          <FilterChip key={value} label={formatSpan(value)} selected={total === value} onPress={() => setTotal(value)} />
+          <FilterChip key={value} label={formatSpan(value)} selected={!custom && preset === value} onPress={() => selectPreset(value)} />
         ))}
+        <FilterChip label="Custom" selected={custom} onPress={() => setCustom(true)} />
       </View>
+
+      {custom && (
+        <View style={{ marginTop: 18 }}>
+          <View style={styles.customFields}>
+            <TextField
+              label="Minutes"
+              accessibilityLabel="Custom minutes"
+              value={minutes}
+              onChangeText={setMinutes}
+              keyboardType="number-pad"
+              selectTextOnFocus
+              style={styles.timeField}
+            />
+            <TextField
+              label="Seconds"
+              accessibilityLabel="Custom seconds"
+              value={remainder}
+              onChangeText={setRemainder}
+              keyboardType="number-pad"
+              selectTextOnFocus
+              style={styles.timeField}
+            />
+          </View>
+          <Text variant="bodySmall" color={error ? scheme.error : scheme.onSurfaceVariant} style={{ marginTop: 8 }}>
+            {error ?? `${formatSpan(MIN_PUMP_SECONDS)} to ${formatSpan(MAX_PUMP_SECONDS)} per pump.`}
+          </Text>
+        </View>
+      )}
+      {valid && (
+        <Text variant="bodySmall" color={scheme.onSurfaceVariant} style={{ marginTop: 16 }}>
+          Selected time: {formatSpan(total)}
+        </Text>
+      )}
 
       <View style={styles.actions}>
         <Button variant="text" label="Restore default" onPress={() => onSave(DEFAULT_PUMP_SECONDS)} />
         <View style={{ flex: 1 }} />
-        <Button label="Save" onPress={() => onSave(total)} />
+        <Button label="Save" disabled={!valid} onPress={() => { if (valid) onSave(total); }} />
       </View>
     </View>
   );
@@ -196,5 +256,7 @@ const styles = StyleSheet.create({
   },
   editor: { paddingHorizontal: 20, paddingBottom: 8 },
   presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 18 },
+  customFields: { flexDirection: 'row', gap: 12 },
+  timeField: { flex: 1 },
   actions: { flexDirection: 'row', alignItems: 'center', marginTop: 24 },
 });

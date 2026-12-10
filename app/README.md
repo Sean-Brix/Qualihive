@@ -99,8 +99,8 @@ The machine moves honey in four hops, each driven by its own pump:
 pump 2, 3 and 4. **Skip** ends the cycle's pump at once and starts the next (on
 pump 4 it finishes the cycle); **Stop** switches every pump off. Each pump's
 time is set in **More → Pump timers** (default 1 min), using preset choices of
-30 s, 1, 2, 5, 10, 15, 20, 25 or 30 min. There are no custom minutes/seconds
-fields. Previously saved durations are retained; a running
+30 s, 1, 2, 5, 10, 15, 20, 25 or 30 min. Choose **Custom** to enter whole
+minutes and seconds, from 5 s to 2 h per pump. Previously saved durations are retained; a running
 cycle keeps the times it started with.
 
 Every pump also has its own **on/off switch** on Home, live at any time — with

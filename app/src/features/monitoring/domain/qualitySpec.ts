@@ -98,10 +98,10 @@ export function wireKey(parameter: SensorParameter): string {
  */
 export type ThresholdSource = 'survey' | 'processLimit' | 'provisional' | 'operatorEdited';
 
-const SOURCE_LABEL: Record<ThresholdSource, string> = {
+const SOURCE_LABEL: Record<ThresholdSource, string | null> = {
   survey: 'Physico-chemical survey',
   processLimit: 'Filtration process limit',
-  provisional: 'Provisional - awaiting researcher confirmation',
+  provisional: null,
   operatorEdited: 'Edited in Settings',
 };
 
