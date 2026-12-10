@@ -52,6 +52,10 @@ const sameUuid = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 const isWritable = (c: Characteristic) => c.isWritableWithResponse || c.isWritableWithoutResponse;
 
+// Standard 0x18xx services carry binary profile data (for example Windows'
+// Service Changed indication), not the machine's JSON serial stream.
+const isStandardService = (uuid: string) => /^(?:0000)?18[0-9a-f]{2}(?:-0000-1000-8000-00805f9b34fb)?$/i.test(uuid);
+
 const writeTargetOf = (c: Characteristic): WriteTarget => ({
   serviceUuid: c.serviceUUID,
   uuid: c.uuid,
@@ -92,6 +96,9 @@ export class BleSensorTransport implements SensorTransport {
   private scanning = false;
   private connectionAttempt = 0;
   private connecting: Promise<void> | null = null;
+  private firstReadingTimer: ReturnType<typeof setTimeout> | null = null;
+  private receivedBytes = 0;
+  private receivedReading = false;
 
   constructor({
     serviceUuid = NORDIC_UART_SERVICE,
@@ -258,7 +265,7 @@ export class BleSensorTransport implements SensorTransport {
         this.emit({
           state: 'error',
           device,
-          message: 'This device has no sensor notification service. Connect to the machine using Bluetooth LE; Bluetooth Classic serial modules are not supported.',
+          message: 'This device has no sensor notification service. Start Bluetooth in the machine or simulator, then reconnect. Bluetooth Classic serial modules are not supported.',
         });
         return;
       }
@@ -269,6 +276,8 @@ export class BleSensorTransport implements SensorTransport {
       if (this.device !== target) return;
 
       this.packets.clear();
+      this.receivedBytes = 0;
+      this.receivedReading = false;
       phase = 'Subscribing to sensor readings';
       this.valueSubscription = this.manager.monitorCharacteristicForDevice(
         device.id,
@@ -284,7 +293,13 @@ export class BleSensorTransport implements SensorTransport {
             }
             return;
           }
-          if (this.device === target && value?.value) this.onBytes(base64ToBytes(value.value));
+          if (this.device === target && value?.value) {
+            try {
+              this.onBytes(base64ToBytes(value.value));
+            } catch {
+              this.reportDataProblem('Bluetooth sent unreadable data. Reconnect and send the reading again.');
+            }
+          }
         },
       );
 
@@ -295,6 +310,15 @@ export class BleSensorTransport implements SensorTransport {
         message: null,
         controllable: this.writeTarget != null,
       });
+      if (!this.receivedReading) {
+        this.firstReadingTimer = setTimeout(() => {
+          this.firstReadingTimer = null;
+          if (this.device !== target || this.receivedReading || this.currentStatus.message) return;
+          this.reportDataProblem(this.receivedBytes === 0
+            ? 'Connected, but no sensor data has arrived. Start sending readings on the machine or simulator. If it is already sending, disconnect and reconnect.'
+            : 'Bluetooth data is arriving, but no complete reading was received. The machine may be sending incomplete or truncated packets.');
+        }, 10_000);
+      }
     } catch (error) {
       if (attempt !== this.connectionAttempt) return;
       await this.teardownConnection();
@@ -413,13 +437,15 @@ export class BleSensorTransport implements SensorTransport {
     for (const service of services) {
       if (!sameUuid(service.uuid, this.serviceUuid)) continue;
       for (const characteristic of await service.characteristics()) {
-        if (sameUuid(characteristic.uuid, this.notifyCharacteristicUuid)) return characteristic;
+        if (sameUuid(characteristic.uuid, this.notifyCharacteristicUuid)
+          && (characteristic.isNotifiable || characteristic.isIndicatable)) return characteristic;
       }
     }
 
-    // Fall back to the first notifying characteristic on any service, so a
-    // device with custom UUIDs still works without reconfiguring the app.
+    // Custom serial services still work, but a standard system service must
+    // never masquerade as a connected sensor when the UART service is absent.
     for (const service of services) {
+      if (isStandardService(service.uuid)) continue;
       for (const characteristic of await service.characteristics()) {
         if (characteristic.isNotifiable || characteristic.isIndicatable) return characteristic;
       }
@@ -460,16 +486,36 @@ export class BleSensorTransport implements SensorTransport {
   }
 
   private onBytes(bytes: Uint8Array): void {
+    this.receivedBytes += bytes.length;
     for (const line of this.packets.add(bytes)) {
       const reading = parseReading(line, {
         deviceId: this.descriptor?.id,
         deviceName: this.descriptor ? deviceDisplayName(this.descriptor) : null,
       });
-      if (reading != null) this.readingEmitter.emit(reading);
+      if (reading == null) {
+        // Acknowledgements and log messages may share TX with readings.
+        if (!this.receivedReading) {
+          this.reportDataProblem('Bluetooth data arrived, but it contains no recognised sensor reading. Check the machine\'s sensor packet format.');
+        }
+        continue;
+      }
+      this.receivedReading = true;
+      if (this.firstReadingTimer) clearTimeout(this.firstReadingTimer);
+      this.firstReadingTimer = null;
+      if (this.currentStatus.state === 'connected' && this.currentStatus.message) {
+        this.emit({ ...this.currentStatus, message: null });
+      }
+      this.readingEmitter.emit(reading);
     }
   }
 
+  private reportDataProblem(message: string): void {
+    if (this.currentStatus.state === 'connected') this.emit({ ...this.currentStatus, message });
+  }
+
   private async teardownConnection(): Promise<void> {
+    if (this.firstReadingTimer) clearTimeout(this.firstReadingTimer);
+    this.firstReadingTimer = null;
     const device = this.device;
     this.device = null;
     this.writeTarget = null;

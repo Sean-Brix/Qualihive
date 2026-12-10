@@ -229,31 +229,75 @@ export function decodeUtf8(bytes: Uint8Array): string {
 /**
  * Reassembles JSON packets from a BLE notification stream.
  *
- * BLE splits payloads across 20-byte notifications, so packets arrive in
- * fragments and several may share one notification. This buffers bytes and
- * emits one complete line at a time.
+ * BLE packets may span notifications or share one notification. Decode only
+ * complete frames so a split UTF-8 character is preserved. Newline framing
+ * also allows recovery after a malformed packet; balanced JSON objects work
+ * with firmware that omits the trailing newline.
  */
 export class PacketBuffer {
-  private buffer = '';
+  private buffer: number[] = [];
+  private depth = 0;
+  private quoted = false;
+  private escaped = false;
+  private overflow = false;
 
   /** Guards against a device that never sends a newline. */
   constructor(readonly maxBufferBytes: number = 4096) {}
 
   add(chunk: Uint8Array): string[] {
-    this.buffer += decodeUtf8(chunk);
+    const packets: string[] = [];
+    const flush = () => {
+      const text = decodeUtf8(Uint8Array.from(this.buffer));
+      this.clear();
+      if (text.trim().length > 0) packets.push(text);
+    };
 
-    if (!this.buffer.includes('\n')) {
-      if (this.buffer.length > this.maxBufferBytes) this.buffer = '';
-      return [];
+    for (const byte of chunk) {
+      if (byte === 10) {
+        if (this.overflow) this.clear();
+        else flush();
+        continue;
+      }
+      if (this.overflow && this.depth === 0) {
+        if (byte !== 123 && byte !== 91) continue;
+        this.clear();
+      }
+      // Ignore framing whitespace between JSON objects, including CRLF.
+      if (this.buffer.length === 0 && (byte === 13 || byte === 32 || byte === 9)) continue;
+      if (!this.overflow) {
+        this.buffer.push(byte);
+        if (this.buffer.length > this.maxBufferBytes) {
+          // Still track the dropped object's nesting: one of its nested
+          // objects must not be mistaken for an independent sensor reading.
+          this.buffer = [];
+          this.overflow = true;
+        }
+      }
+
+      if (this.quoted) {
+        if (this.escaped) this.escaped = false;
+        else if (byte === 92) this.escaped = true;
+        else if (byte === 34) this.quoted = false;
+      } else if (byte === 34 && this.depth > 0) {
+        this.quoted = true;
+      } else if (byte === 123 || byte === 91) {
+        this.depth++;
+      } else if ((byte === 125 || byte === 93) && this.depth > 0) {
+        this.depth--;
+        if (this.depth === 0) {
+          if (this.overflow) this.clear();
+          else flush();
+        }
+      }
     }
-
-    const parts = this.buffer.split('\n');
-    this.buffer = parts.pop() ?? '';
-
-    return parts.filter((line) => line.trim().length > 0);
+    return packets;
   }
 
   clear(): void {
-    this.buffer = '';
+    this.buffer = [];
+    this.depth = 0;
+    this.quoted = false;
+    this.escaped = false;
+    this.overflow = false;
   }
 }

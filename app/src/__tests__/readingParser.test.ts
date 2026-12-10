@@ -140,11 +140,11 @@ describe('PacketBuffer', () => {
   test('reassembles a packet split across notifications', () => {
     const buffer = new PacketBuffer();
     expect(buffer.add(utf8('{"ph":'))).toEqual([]);
-    expect(buffer.add(utf8('3.9}'))).toEqual([]);
-    expect(buffer.add(utf8('\n'))).toEqual(['{"ph":3.9}']);
+    expect(buffer.add(utf8('3.9}'))).toEqual(['{"ph":3.9}']);
+    expect(buffer.add(utf8('\n'))).toEqual([]);
   });
 
-  test('holds a partial tail until its newline arrives', () => {
+  test('holds a partial tail until its JSON object is complete', () => {
     const buffer = new PacketBuffer();
     expect(buffer.add(utf8('{"ph":3.9}\n{"ph":'))).toHaveLength(1);
     expect(buffer.add(utf8('4.0}\n'))).toEqual(['{"ph":4.0}']);
@@ -154,5 +154,41 @@ describe('PacketBuffer', () => {
     const buffer = new PacketBuffer(16);
     buffer.add(utf8('x'.repeat(40)));
     expect(buffer.add(utf8('{"ph":3.9}\n'))).toEqual(['{"ph":3.9}']);
+  });
+
+  test('accepts firmware that notifies JSON without a trailing newline', () => {
+    const buffer = new PacketBuffer();
+    expect(buffer.add(utf8('{"ph":3.9}{"ph":4.0}'))).toEqual(['{"ph":3.9}', '{"ph":4.0}']);
+  });
+
+  test('keeps nested objects and escaped braces inside strings together', () => {
+    const buffer = new PacketBuffer();
+    const packet = JSON.stringify({ ph: 3.9, color: { r: 215, label: 'Amber } "{\\' } });
+    const lines = [...utf8(packet)].flatMap((byte) => buffer.add(Uint8Array.of(byte)));
+    expect(lines).toEqual([packet]);
+  });
+
+  test('decodes UTF-8 only after reassembling all notification bytes', () => {
+    const buffer = new PacketBuffer();
+    const packet = JSON.stringify({ ph: 3.9, color: { classification: 'Miel doré 🍯' } });
+    const lines = [...utf8(packet)].flatMap((byte) => buffer.add(Uint8Array.of(byte)));
+    expect(lines).toEqual([packet]);
+  });
+
+  test('a newline lets the next reading recover from a truncated packet', () => {
+    const buffer = new PacketBuffer();
+    const lines = buffer.add(utf8('{"ph":3.\n{"ph":3.9}\r\n'));
+    expect(lines.map((line) => parseReading(line)?.ph ?? null)).toEqual([null, 3.9]);
+  });
+
+  test('bounds an oversized packet even when its newline is in the same notification', () => {
+    const buffer = new PacketBuffer(16);
+    expect(buffer.add(utf8('x'.repeat(40) + '\n{"ph":3.9}\n'))).toEqual(['{"ph":3.9}']);
+  });
+
+  test('never turns part of an oversized object into a sensor reading', () => {
+    const buffer = new PacketBuffer(16);
+    const oversized = JSON.stringify({ padding: 'x'.repeat(40), metadata: { ph: 99 } });
+    expect(buffer.add(utf8(oversized + '{"ph":3.9}'))).toEqual(['{"ph":3.9}']);
   });
 });

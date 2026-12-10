@@ -203,7 +203,7 @@ function EmptyState({ status }: { status: TransportStatus }) {
             </Text>
             <Text variant="bodySmall" color={scheme.onSurfaceVariant} align="center" style={{ marginTop: 7 }}>
               {connected
-                ? 'Values appear here as the machine sends them.'
+                ? status.message ?? 'Values appear here as the machine sends them.'
                 : 'Connect the filtration machine to see live readings and quality trends.'}
             </Text>
             <View style={{ marginTop: 20 }}>

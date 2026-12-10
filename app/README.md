@@ -145,7 +145,15 @@ characteristic. The app defaults to the Nordic UART Service:
 - Notify characteristic `6e400003-b5a3-f393-e0a9-e50e24dcca9e`
 
 If your firmware uses different UUIDs, pass them to `new BleSensorTransport({...})`.
-Failing that, the app falls back to the first notifying characteristic it finds.
+Failing that, the app falls back to a notifying characteristic on a custom
+service. Standard Bluetooth profile services (such as Windows' Service Changed
+indication) are excluded so they cannot appear to be a connected sensor.
+
+The receiver reassembles fragmented packets and also accepts complete JSON
+objects without a newline. Keep the newline in firmware: it lets the app
+recover at the next reading if a packet is malformed or truncated. After ten
+seconds without a usable reading, Home, Live and Machine connection explain
+whether data is absent, incomplete or unrecognised.
 
 ```json
 {

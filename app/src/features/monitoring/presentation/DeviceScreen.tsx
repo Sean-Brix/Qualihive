@@ -114,6 +114,11 @@ function ConnectedCard({ status, onDisconnect }: { status: TransportStatus; onDi
             {status.device.id}
           </Text>
         )}
+        {status.message && (
+          <Text variant="bodySmall" color={scheme.onSurfaceVariant} style={{ marginTop: 8 }}>
+            {status.message}
+          </Text>
+        )}
       </View>
       <Button variant="outlined" compact label="Disconnect" onPress={onDisconnect} />
     </View>

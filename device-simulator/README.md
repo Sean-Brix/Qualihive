@@ -42,3 +42,14 @@ Location permission as well as turning on Bluetooth.
 
 Enable **Auto-send** after connecting. The phone's machine indicator stays
 offline until a valid reading arrives, and goes offline again if readings stop.
+
+If the phone stays on **Waiting for the first reading**, check the simulator
+log. A sent-packet arrow now means Windows accepted every fragment in full;
+failed or truncated notifications show **send failed** with the reason. The
+simulator uses each phone's notification size limit and queues whole packets
+so **Send once** and **Auto-send** cannot mix their fragments.
+
+After ten seconds without a valid reading, Home, Live and Machine connection
+explain whether no Bluetooth data has arrived, a packet is incomplete, or its
+contents are not a recognised sensor reading. For a minimal format check, put
+`{"ph":3.82,"temperature_c":29.7}` in **Raw JSON** and press **Send**.

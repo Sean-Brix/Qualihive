@@ -1,5 +1,6 @@
 import { BleManager, State, type Device, type Subscription } from 'react-native-ble-plx';
 
+import { bytesToBase64 } from '@/core/utils/base64';
 import { ensureBlePermissions } from '@/features/monitoring/data/transport/blePermissions';
 import {
   BleSensorTransport,
@@ -54,7 +55,7 @@ function setup(initialState = State.PoweredOn) {
   };
   const transport = new BleSensorTransport({ manager: manager as unknown as BleManager });
   return {
-    transport, manager, device,
+    transport, manager, device, characteristic,
     changeState(next: State) {
       state = next;
       for (const listener of [...listeners]) listener(next);
@@ -199,5 +200,123 @@ test('connection errors retain the setup phase and native failure details', asyn
   expect(transport.status.message).toContain('BLE 2, Android 133');
   expect(transport.status.message).toContain('GATT setup failed');
   warning.mockRestore();
+  await transport.dispose();
+});
+
+test('delivers the simulator packet split into default 20-byte BLE notifications', async () => {
+  const { transport, manager } = setup();
+  const receive = jest.fn();
+  transport.onReading(receive);
+  await transport.connect(descriptor);
+  const notify = manager.monitorCharacteristicForDevice.mock.calls[0][3];
+  const packet = JSON.stringify({
+    type: 'sensor_update', ph: 3.82, moisture_percent: 23.4, temperature_c: 29.7,
+    conductivity_ms_cm: 1.71, turbidity_ntu: 8, weight_kg: 1.83, flow_l_min: 0.8,
+    color: { r: 215, g: 142, b: 56, classification: 'Amber' }, stage: 'IDLE', machine_status: 'READY',
+  });
+  const bytes = new TextEncoder().encode(packet + '\n');
+  for (let start = 0; start < bytes.length; start += 20) {
+    notify(null, { value: bytesToBase64(bytes.slice(start, start + 20)) });
+  }
+  expect(receive).toHaveBeenCalledTimes(1);
+  expect(receive).toHaveBeenCalledWith(expect.objectContaining({
+    ph: 3.82, temperatureC: 29.7, electricalConductivity: 1.71,
+    weightKg: 1.83, deviceId: descriptor.id, deviceName: descriptor.name,
+  }));
+  await jest.advanceTimersByTimeAsync(10_000);
+  expect(transport.status.message).toBeNull();
+  await transport.dispose();
+});
+
+test('delivers complete firmware JSON without requiring a newline', async () => {
+  const { transport, manager } = setup();
+  const receive = jest.fn();
+  transport.onReading(receive);
+  await transport.connect(descriptor);
+  const notify = manager.monitorCharacteristicForDevice.mock.calls[0][3];
+  notify(null, { value: bytesToBase64(new TextEncoder().encode('{"ph":3.82}')) });
+  expect(receive).toHaveBeenCalledWith(expect.objectContaining({ ph: 3.82 }));
+  await transport.dispose();
+});
+
+test('a Windows system indication cannot masquerade as a sensor connection', async () => {
+  const { transport, manager, device, characteristic } = setup();
+  device.services.mockResolvedValueOnce([{
+    uuid: '00001801-0000-1000-8000-00805f9b34fb',
+    characteristics: jest.fn().mockResolvedValue([{
+      ...characteristic, uuid: '00002a05-0000-1000-8000-00805f9b34fb', isIndicatable: true,
+    }]),
+  }]);
+  await transport.connect(descriptor);
+  expect(transport.status.state).toBe('error');
+  expect(transport.status.message).toContain('no sensor notification service');
+  expect(manager.monitorCharacteristicForDevice).not.toHaveBeenCalled();
+  await transport.dispose();
+});
+
+test('custom UART services skip system indications and still receive readings', async () => {
+  const { transport, manager, device, characteristic } = setup();
+  const custom = { ...characteristic, uuid: '0000ffe1-0000-1000-8000-00805f9b34fb', serviceUUID: '0000ffe0-0000-1000-8000-00805f9b34fb' };
+  device.services.mockResolvedValue([
+    { uuid: '1801', characteristics: jest.fn().mockResolvedValue([{ ...characteristic, isIndicatable: true }]) },
+    { uuid: custom.serviceUUID, characteristics: jest.fn().mockResolvedValue([custom]) },
+  ]);
+  await transport.connect(descriptor);
+  expect(manager.monitorCharacteristicForDevice).toHaveBeenCalledWith(
+    descriptor.id, custom.serviceUUID, custom.uuid, expect.any(Function),
+  );
+  expect(transport.status.state).toBe('connected');
+  await transport.dispose();
+});
+
+test('a silent connection explains that no notifications have arrived', async () => {
+  const { transport } = setup();
+  await transport.connect(descriptor);
+  await jest.advanceTimersByTimeAsync(10_000);
+  expect(transport.status).toMatchObject({ state: 'connected', message: expect.stringContaining('no sensor data has arrived') });
+  await transport.dispose();
+});
+
+test('partial notifications explain that the reading is incomplete', async () => {
+  const { transport, manager } = setup();
+  await transport.connect(descriptor);
+  const notify = manager.monitorCharacteristicForDevice.mock.calls[0][3];
+  notify(null, { value: bytesToBase64(new TextEncoder().encode('{"ph":3.')) });
+  await jest.advanceTimersByTimeAsync(10_000);
+  expect(transport.status.message).toContain('incomplete or truncated');
+  await transport.dispose();
+});
+
+test('invalid packets are explained and a later valid packet clears the message', async () => {
+  const { transport, manager } = setup();
+  await transport.connect(descriptor);
+  const notify = manager.monitorCharacteristicForDevice.mock.calls[0][3];
+  notify(null, { value: bytesToBase64(new TextEncoder().encode('{"unrecognised":true}\n')) });
+  expect(transport.status.message).toContain('no recognised sensor reading');
+  notify(null, { value: bytesToBase64(new TextEncoder().encode('{"ph":3.82}\n')) });
+  expect(transport.status.message).toBeNull();
+  await transport.dispose();
+});
+
+test('acknowledgements sharing the sensor stream do not flag a working feed', async () => {
+  const { transport, manager } = setup();
+  await transport.connect(descriptor);
+  const notify = manager.monitorCharacteristicForDevice.mock.calls[0][3];
+  notify(null, { value: bytesToBase64(new TextEncoder().encode('{"ph":3.82}\n{"type":"ack"}\n')) });
+  expect(transport.status.message).toBeNull();
+  await transport.dispose();
+});
+
+test('a late callback from a disconnected device cannot supply the next reading', async () => {
+  const { transport, manager } = setup();
+  const receive = jest.fn();
+  transport.onReading(receive);
+  await transport.connect(descriptor);
+  const notify = manager.monitorCharacteristicForDevice.mock.calls[0][3];
+  await transport.disconnect();
+  notify(null, { value: bytesToBase64(new TextEncoder().encode('{"ph":3.82}\n')) });
+  await jest.advanceTimersByTimeAsync(10_000);
+  expect(receive).not.toHaveBeenCalled();
+  expect(transport.status.state).toBe('disconnected');
   await transport.dispose();
 });

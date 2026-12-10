@@ -360,7 +360,7 @@ function WaitingCard({ status }: { status: TransportStatus }) {
       </Text>
       <Text variant="bodySmall" color={scheme.onSurfaceVariant} style={{ marginTop: 7 }}>
         {connected
-          ? `Connected to ${status.device ? deviceDisplayName(status.device) : 'the machine'}. Readings appear as soon as it sends one.`
+          ? status.message ?? `Connected to ${status.device ? deviceDisplayName(status.device) : 'the machine'}. Readings appear as soon as it sends one.`
           : 'Connect to the filtration machine to start assessing honey against the reference values.'}
       </Text>
       <View style={{ marginTop: 18 }}>

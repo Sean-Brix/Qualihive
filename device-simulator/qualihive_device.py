@@ -23,6 +23,7 @@ from tkinter import ttk
 from winrt.windows.devices.bluetooth import BluetoothAdapter, BluetoothError
 from winrt.windows.devices.bluetooth.genericattributeprofile import (
     GattCharacteristicProperties,
+    GattCommunicationStatus,
     GattLocalCharacteristicParameters,
     GattProtectionLevel,
     GattServiceProvider,
@@ -70,6 +71,7 @@ class BlePeripheral:
         self.loop = asyncio.new_event_loop()
         self.provider = None
         self.tx = None
+        self.send_lock = asyncio.Lock()
         threading.Thread(target=self.loop.run_forever, daemon=True).start()
 
     def run(self, coro):
@@ -137,25 +139,44 @@ class BlePeripheral:
         self.events.put(("clients", len(self.tx.subscribed_clients)))
 
     def _chunk_size(self) -> int:
-        # A notification carries at most MTU - 3 bytes; the app reassembles
-        # packets on the trailing newline, so splitting is safe.
-        sizes = [c.session.max_pdu_size for c in self.tx.subscribed_clients]
-        return max(20, min(sizes) - 3) if sizes else 20
+        # Windows exposes the actual payload limit separately from the session
+        # PDU size. Larger notifications are silently truncated by Windows.
+        sizes = [c.max_notification_size for c in self.tx.subscribed_clients]
+        return min(sizes) if sizes else 20
 
     async def send(self, line: str) -> int:
-        """Notifies every subscribed phone. Returns how many were listening."""
-        if self.tx is None:
-            return 0
-        clients = len(self.tx.subscribed_clients)
-        if clients == 0:
-            return 0
-        data = (line.rstrip("\n") + "\n").encode("utf-8")
-        size = self._chunk_size()
-        for start in range(0, len(data), size):
-            writer = DataWriter()
-            writer.write_bytes(data[start : start + size])
-            await self.tx.notify_value_async(writer.detach_buffer())
-        return clients
+        """Sends complete packets in order, checking Windows' delivery results."""
+        # Auto-send and Send once can overlap while awaiting a notification.
+        # Interleaving their fragments corrupts both JSON packets on the phone.
+        async with self.send_lock:
+            if self.tx is None:
+                return 0
+            clients = len(self.tx.subscribed_clients)
+            if clients == 0:
+                return 0
+            data = (line.rstrip("\r\n") + "\n").encode("utf-8")
+            size = self._chunk_size()
+            if size <= 0:
+                raise RuntimeError("Phone notifications are not ready. Disconnect and reconnect from the app.")
+            for start in range(0, len(data), size):
+                chunk = data[start : start + size]
+                writer = DataWriter()
+                writer.write_bytes(chunk)
+                results = await self.tx.notify_value_async(writer.detach_buffer())
+                if len(results) != clients:
+                    raise RuntimeError("Phone subscription changed while sending. Reconnect and send again.")
+                for result in results:
+                    if result.status != GattCommunicationStatus.SUCCESS:
+                        details = result.status.name
+                        if result.protocol_error is not None:
+                            details += f" (protocol error {result.protocol_error})"
+                        raise RuntimeError(f"Bluetooth notification failed: {details}. Reconnect and send again.")
+                    if result.bytes_sent != len(chunk):
+                        raise RuntimeError(
+                            f"Bluetooth notification was truncated: {result.bytes_sent}/{len(chunk)} bytes sent. "
+                            "Reconnect and send again."
+                        )
+            return clients
 
     async def stop(self):
         if self.provider is not None:

@@ -149,6 +149,9 @@ export const useMonitoringStore = create<MonitoringState>((set, get) => {
         // While the app drives the pumps it knows the stage, even when the
         // firmware does not say.
         const reading = readingWhilePumping(packet, sequencer.switches);
+        // Render on receipt. Restoring or writing SQLite must never hold the
+        // live screen on "Waiting for the first reading".
+        set({ liveReading: reading });
         // A machine the app commands only runs when the app says so. Its
         // batches open with the cycle; a pump run by hand opens none.
         const openOnActivity = !isControllable(get().status) || sequencer.isRunning;
@@ -165,7 +168,6 @@ export const useMonitoringStore = create<MonitoringState>((set, get) => {
               console.warn('Failed to file reading', error);
             }
           }
-          set({ liveReading: reading });
         })();
       }),
     );
