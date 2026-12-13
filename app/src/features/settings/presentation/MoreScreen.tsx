@@ -92,6 +92,16 @@ export function MoreScreen() {
         </SettingsGroup>
         <View style={{ height: 22 }} />
 
+        <SettingsGroup eyebrow="ACCOUNT">
+          <SettingsTile
+            icon="lock-outline"
+            title="Change password"
+            subtitle="Update your password and save a recovery code"
+            onPress={() => router.push('/more/change-password')}
+          />
+        </SettingsGroup>
+        <View style={{ height: 22 }} />
+
         <SettingsGroup eyebrow="APP">
           <SettingsTile
             icon="info-outline"

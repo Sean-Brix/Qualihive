@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
@@ -17,8 +18,7 @@ import { AuthError } from '../domain/account';
 const HERO = require('../../../../assets/illustrations/honey_filter_hero.png');
 
 /**
- * Sign in to the single admin account. There is no account creation and no
- * password recovery — the credentials are fixed.
+ * Sign in to the local admin account, with offline password recovery.
  */
 export function SignInScreen() {
   const { width } = useWindowDimensions();
@@ -56,6 +56,7 @@ export function SignInScreen() {
 
 function FormPanel() {
   const { scheme, isDark } = useTheme();
+  const router = useRouter();
   const signIn = useSessionStore((s) => s.signIn);
 
   const [username, setUsername] = useState('');
@@ -151,6 +152,13 @@ function FormPanel() {
         returnKeyType="done"
         onSubmitEditing={() => void submit()}
         errorText={fieldErrors.password}
+      />
+      <Button
+        label="Forgot password?"
+        variant="text"
+        disabled={busy}
+        onPress={() => router.push('/forgot-password')}
+        style={{ alignSelf: 'flex-end', marginTop: 6 }}
       />
       {error != null && (
         <View style={[styles.error, { backgroundColor: scheme.errorContainer }]}>

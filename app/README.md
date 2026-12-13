@@ -40,7 +40,7 @@ The specification asks four questions, and the navigation is built around them:
 | What should be done with the batch? | The recommendation on every verdict |
 
 Bottom navigation: **Home · Live · Statistics · History · More**. More holds
-notifications, machine connection, reference values, profile and about.
+notifications, machine connection, reference values, profile, change password and about.
 
 ## The three-level result
 
@@ -354,8 +354,16 @@ simulation utilities remain for automated tests and development.
 - **The phone keeps the pump timers.** Keep the app open during a cycle. If
   Android suspends it, the next pump starts late — the running pump still
   stops on time, provided the firmware honours `duration_s`.
-- **One account.** Sign in as `admin` / `123456`. There is no sign-up and
-  no password change; the credentials are fixed in
-  [account.ts](src/features/auth/domain/account.ts).
+- **One local account.** On a fresh installation, sign in as `admin` / `123456`.
+  Use **More → Change password** to replace the initial password (8–128 characters).
+  Sign-in verifies the saved password hash; the initial password stops working
+  after a change. Existing profiles and batch records are preserved.
+- **Offline password recovery.** Each password change or reset shows a new
+  recovery code once. Save it somewhere safe away from the phone. Use
+  **Forgot password?** on the sign-in screen with this code to reset the password
+  on the same installation, then sign in with the new password. Codes are
+  generated with secure randomness, stored as salted hashes, and replaced on
+  use. There is no email reset or default-password bypass. If both the current
+  password and recovery code are lost, the app cannot recover access.
 - **Bundle id** is `com.honeyko.qualihive` in `app.json` — change it before any
   store upload.

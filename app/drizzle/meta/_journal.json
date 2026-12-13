@@ -15,6 +15,13 @@
       "when": 1793290324947,
       "tag": "0001_drop_moisture",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797182957724,
+      "tag": "0002_password_recovery",
+      "breakpoints": true
     }
   ]
 }

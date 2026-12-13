@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { db } from '@/core/database/client';
 
 import { DrizzleAuthRepository, type AuthRepository } from '../data/authRepository';
-import { ADMIN_USERNAME, type Account } from '../domain/account';
+import { ADMIN_USERNAME, AuthError, type Account } from '../domain/account';
 
 const ACCOUNT_ID_KEY = 'qualihive.session.account_id';
 
@@ -18,6 +18,8 @@ interface SessionState {
   restore(): Promise<void>;
   signIn(username: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  changePassword(currentPassword: string, newPassword: string): Promise<string>;
+  resetPassword(username: string, recoveryCode: string, newPassword: string): Promise<string>;
   updateProfile(changes: { displayName?: string; farmName?: string; email?: string }): Promise<void>;
 }
 
@@ -62,6 +64,21 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   signOut: async () => {
     await AsyncStorage.removeItem(ACCOUNT_ID_KEY);
     set({ account: null });
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    const current = get().account;
+    if (!current) throw new AuthError('notSignedIn');
+    return authRepository.changePassword(current.id, currentPassword, newPassword);
+  },
+
+  resetPassword: async (username, recoveryCode, newPassword) => {
+    // Clear persistence before committing credentials so a storage error cannot
+    // hide a newly issued recovery code after the password has already changed.
+    await AsyncStorage.removeItem(ACCOUNT_ID_KEY);
+    const replacement = await authRepository.resetPassword(username, recoveryCode, newPassword);
+    set({ account: null });
+    return replacement;
   },
 
   updateProfile: async (changes) => {

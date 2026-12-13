@@ -166,6 +166,10 @@ export const accounts = sqliteTable(
      * raised later without invalidating existing accounts.
      */
     hashIterations: integer('hash_iterations').notNull(),
+    /** Single-use offline recovery code; plaintext is shown once, never stored. */
+    recoveryHash: text('recovery_hash'),
+    recoverySalt: text('recovery_salt'),
+    recoveryIterations: integer('recovery_iterations'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     lastLoginAt: integer('last_login_at', { mode: 'timestamp_ms' }),
   },

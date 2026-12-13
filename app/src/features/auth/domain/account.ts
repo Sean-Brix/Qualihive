@@ -1,13 +1,20 @@
 /**
  * The operator's account.
  *
- * The app has exactly one account with fixed credentials — there is no sign
- * up and no password change. Its row lives in the phone's SQLite database so
- * batches can be stamped with who ran them and the profile can be edited.
+ * The app has one local admin account. Its password and recovery code are
+ * stored as hashes in SQLite alongside the profile and batch records.
  */
 export const ADMIN_USERNAME = 'admin';
+/** Only used to provision a fresh installation, never as a fallback password. */
 export const ADMIN_PASSWORD = '123456';
 
+export const PASSWORD_HELP = 'Use 8–128 characters, including at least one non-space character.';
+
+export function newPasswordError(password: string): string | null {
+  return password.length < 8 || password.length > 128 || password.trim().length === 0
+    ? PASSWORD_HELP
+    : null;
+}
 
 export interface Account {
   readonly id: number;
@@ -33,13 +40,28 @@ export function accountInitials(account: Account): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-/** Why a sign-in attempt failed. */
-export type AuthFailure = 'wrongCredentials';
+export type AuthFailure =
+  | 'wrongCredentials'
+  | 'wrongCurrentPassword'
+  | 'invalidRecoveryCode'
+  | 'weakPassword'
+  | 'samePassword'
+  | 'notSignedIn';
 
 export function authFailureMessage(failure: AuthFailure): string {
   switch (failure) {
     case 'wrongCredentials':
       return 'Incorrect username or password.';
+    case 'wrongCurrentPassword':
+      return 'Your current password is incorrect.';
+    case 'invalidRecoveryCode':
+      return 'Incorrect username or recovery code.';
+    case 'weakPassword':
+      return PASSWORD_HELP;
+    case 'samePassword':
+      return 'Choose a password different from your current password.';
+    case 'notSignedIn':
+      return 'Sign in to change your password.';
   }
 }
 
